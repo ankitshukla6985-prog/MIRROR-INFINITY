@@ -1,0 +1,16 @@
+test,status,details
+Unique scenario-policy summary records,PASS,Duplicates: 0
+Unique scenario-policy-month records,PASS,Duplicates: 0
+Complete scenario-policy combinations,PASS,Expected 540; found 540
+Consistent monthly record count,PASS,Monthly counts observed: [36]
+Monthly cash conservation,PASS,Maximum absolute residual: ₹0.0000
+Cash continuity between consecutive months,PASS,Rows checked: 18900; maximum residual: ₹0.0000
+Total arrears equal sum of category arrears,PASS,Maximum absolute residual: ₹0.0000
+Category arrears roll-forward from month 2 onward,FAIL,"Rows checked: 75,600; maximum residual: ₹246,713,200.0000"
+No materially negative implied opening arrears,PASS,Month-1 opening arrears inferred from the arrears identity; this is not a substitute for a verified opening payable schedule.
+Summary minimum cash matches monthly observed minimum,PASS,Maximum residual: ₹0.0000
+Summary final cash reconciles to monthly output,PASS,Maximum residual: ₹0.0000
+Summary minimum cash reconciles to monthly output,PASS,Maximum residual: ₹0.0000
+Summary ending arrears reconcile to monthly output,PASS,Maximum residual: ₹0.0000
+Summary cash-shortage month counts reconcile,PASS,Nonzero differences: 0
+Summary operational-disruption month counts reconcile,PASS,Nonzero differences: 0

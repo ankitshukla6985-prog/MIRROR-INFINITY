@@ -1,0 +1,4 @@
+policy,supplier_shortfall_months,payroll_shortfall_months,operating_shortfall_months,interest_shortfall_months,cash_shortage_months,operational_disruption_months
+POLICY_A_PAYROLL_FIRST,4845,4123,5271,5281,5281,4845
+POLICY_B_SUPPLIER_FIRST,5314,5413,5585,5589,5589,5413
+POLICY_C_INTEREST_FIRST,4879,4167,5290,3796,5290,4879

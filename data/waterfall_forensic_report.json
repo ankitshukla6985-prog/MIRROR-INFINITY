@@ -1,0 +1,23 @@
+{
+    "engine": "MIRROR_INFINITY_WATERFALL_FORENSIC_AUDIT",
+    "version": "0.1",
+    "source": "Cell 14 Obligation-Level Payment Waterfall",
+    "audit_status": "REVIEW_REQUIRED",
+    "scenario_count": 180,
+    "policy_count": 3,
+    "summary_records": 540,
+    "monthly_records": 19440,
+    "tests_passed": 14,
+    "tests_failed": 1,
+    "cash_conservation_max_abs_residual": 1.862645149230957e-09,
+    "cash_continuity_max_abs_residual": 0.0,
+    "arrears_reconciliation_max_abs_residual": 5.960464477539063e-08,
+    "arrears_rollforward_max_abs_residual": 246713200.0,
+    "scenarios_with_same_minimum_cash_across_policies": 180,
+    "scenarios_with_same_minimum_month_across_policies": 180,
+    "interpretation": {
+        "total_unpaid_obligations": "Must be interpreted only after comparison with monthly arrears exposure and ending arrears. A sum of monthly closing arrears is arrears exposure-months, not unique unpaid debt.",
+        "minimum_cash": "The scenario-level paired minimum cash and its month are reported separately to investigate whether equal policy averages arise from a shared early cash trough.",
+        "execution_authorization": false
+    }
+}
