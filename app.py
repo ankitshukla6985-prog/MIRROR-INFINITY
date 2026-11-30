@@ -1,96 +1,103 @@
-import json
-from pathlib import Path
+    else:
+        st.markdown("#### Scenario controls — interface preview")
+        st.selectbox("World template", ["Manufacturing business", "Water monitoring network (planned)", "Custom world"])
+        st.selectbox("Scenario family", ["Baseline", "Revenue contraction", "Supplier disruption", "Delayed customer collections", "Compound adversarial shock"])
+        st.slider("Revenue shock (%)", 0, 50, 10)
+        st.slider("Material cost increase (%)", 0, 50, 10)
+        st.slider("Customer collection delay (months)", 0, 4, 1)
+        st.button("Run scenario", disabled=True, help="Connect the simulation engine before enabling this control.")
+        st.caption("Controls are intentionally disabled until connected to the real simulation engine.")
 
-import numpy as np
-import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-import streamlit as st
+elif page == "Decision Comparison":
+    st.markdown("### Decision & Intervention Comparison")
+    st.caption("Compare policies using matched scenario IDs so differences are not confused with scenario difficulty.")
+    if has_real_data:
+        if policy_metrics is not None:
+            st.markdown("#### Aggregate policy metrics")
+            display_table(policy_metrics)
+        elif "policy" in summary:
+            metric_cols = [c for c in ["minimum_cash","final_cash","final_total_arrears","cash_shortage_months","operational_disruption_months"] if c in summary]
+            display_table(summary.groupby("policy")[metric_cols].mean().reset_index())
+        if paired is not None:
+            st.markdown("#### Paired scenario differences")
+            display_table(paired)
+        if "policy" in summary and "final_cash" in summary:
+            chart_data = summary.copy()
+            chart_data["final_cash_millions"] = chart_data["final_cash"] / 1_000_000
+            fig = px.box(chart_data, x="policy", y="final_cash_millions", points="outliers", title="Distribution of final cash by policy")
+            fig.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                yaxis_title="Final cash (₹ millions)",
+                yaxis_tickprefix="₹",
+                yaxis_ticksuffix="M"
+            )
+            st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("Once the exported summary and paired-comparison CSVs are loaded, this page will display real policy outcomes.")
+        st.markdown("**Planned comparison dimensions**")
+        st.write("Liquidity survival · Final cash · Ending arrears · Operational disruption · Reserve preservation")
+        st.button("Compare interventions", disabled=True)
 
-APP_DIR = Path(__file__).parent
-DATA_DIR = APP_DIR / "data"
+elif page == "Failure Analysis":
+    st.markdown("### Failure Analysis")
+    st.caption("Trace how liquidity stress, unpaid obligations and operational disruption interact.")
+    if has_real_data:
+        if "cash_shortage" in monthly and "operational_disruption" in monthly:
+            df = monthly.copy()
+            df = ensure_bool(df, "cash_shortage")
+            df = ensure_bool(df, "operational_disruption")
+            cross = pd.crosstab(df["cash_shortage"], df["operational_disruption"])
+            st.markdown("#### Cash shortage vs operational disruption")
+            display_table(cross)
+        if disruption is not None:
+            st.markdown("#### Disruption drivers by policy")
+            display_table(disruption)
+        if "operational_disruption" in monthly and "month" in monthly:
+            df = monthly.copy()
+            df = ensure_bool(df, "operational_disruption")
+            trend = df.groupby(["month","policy"], as_index=False)["operational_disruption"].sum()
+            fig = px.line(trend, x="month", y="operational_disruption", color="policy", title="Operational disruption events by month")
+            fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="Affected scenario-policy records")
+            st.plotly_chart(fig, use_container_width=True)
+        if "scenario_id" in summary and "cash_shortage_months" in summary:
+            st.markdown("#### Most affected scenario-policy runs")
+            cols = [c for c in ["scenario_id","policy","cash_shortage_months","operational_disruption_months","final_total_arrears"] if c in summary]
+            display_table(summary.sort_values("cash_shortage_months", ascending=False)[cols].head(15))
+    else:
+        st.info("Failure maps and scenario-level traces will populate when Kaggle exports are added.")
+        st.markdown("**Failure pathways to inspect**")
+        st.write("Revenue shock → collection shortfall → cash shortage → unpaid obligations → supplier/workforce disruption.")
 
-st.set_page_config(
-    page_title="MIRROR ∞ | Decision Crash-Test Laboratory",
-    page_icon="🪞",
-    layout="wide",
-    initial_sidebar_state="expanded",
+elif page == "Model Integrity":
+    st.markdown("### Model Integrity & Evidence")
+    st.caption("Internal arithmetic checks are necessary, but do not prove that assumptions match reality.")
+    if audit is not None:
+        st.markdown("#### Forensic validation checks")
+        if "status" in audit:
+            passed = int((audit["status"] == "PASS").sum())
+            failed = int((audit["status"] == "FAIL").sum())
+            a,b = st.columns(2)
+            a.metric("Passed", passed)
+            b.metric("Failed / review", failed)
+        display_table(audit)
+    else:
+        st.info("No forensic test export loaded yet.")
+    if integrity_report:
+        st.markdown("#### Audit report metadata")
+        st.json(integrity_report)
+    st.markdown("#### Evidence boundaries")
+    st.warning(
+        "A passing internal consistency test only shows that selected equations reconcile. "
+        "It does not validate input data, economic assumptions, causal relationships, or real-world safety."
+    )
+    st.markdown("**Current execution status: NOT AUTHORIZED**")
+
+# ---------- Footer ----------
+st.divider()
+st.markdown(
+    '<div class="small-muted">MIRROR ∞ · Decision Crash-Test Laboratory · Prototype build · '
+    'Simulation outputs are conditional on modeled assumptions. Not a real-world safety certification.</div>',
+    unsafe_allow_html=True
 )
-
-# ---------- Theme ----------
-st.markdown("""
-<style>
-:root { --mirror-bg: #080d18; --mirror-panel: #111a2b; --mirror-line: #26344d; }
-.stApp { background: radial-gradient(circle at 15% 0%, #172641 0%, #080d18 42%); }
-.block-container { padding-top: 1.5rem; max-width: 1500px; }
-section[data-testid="stSidebar"] { background: #0c1423; border-right: 1px solid #26344d; }
-div[data-testid="stMetric"] {
-    background: linear-gradient(145deg, rgba(22,35,57,.95), rgba(13,22,38,.95));
-    border: 1px solid #26344d; padding: 15px; border-radius: 14px;
-}
-.mirror-kicker { color:#8da8d2; letter-spacing:.18em; font-size:.72rem; font-weight:700; }
-.mirror-title { font-size:2.6rem; line-height:1.05; font-weight:800; color:#f4f7ff; }
-.mirror-subtitle { color:#aab9d1; font-size:1.02rem; }
-.mirror-card { background:rgba(17,26,43,.85); border:1px solid #26344d; border-radius:14px; padding:18px; }
-.small-muted { color:#9aabc5; font-size:.85rem; }
-div.stButton > button { border-radius:10px; }
-</style>
-""", unsafe_allow_html=True)
-
-# ---------- Data loading ----------
-def read_csv(name):
-    path = DATA_DIR / name
-    if path.exists():
-        try:
-            return pd.read_csv(path)
-        except Exception as exc:
-            st.warning(f"Could not read {name}: {exc}")
-    return None
-
-def read_json(name):
-    path = DATA_DIR / name
-    if path.exists():
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            return None
-    return None
-
-summary = read_csv("obligation_waterfall_summary.csv")
-monthly = read_csv("obligation_waterfall_monthly.csv")
-audit = read_csv("waterfall_forensic_tests.csv")
-policy_metrics = read_csv("waterfall_forensic_policy_metrics.csv")
-paired = read_csv("waterfall_forensic_paired_policy_comparison.csv")
-disruption = read_csv("waterfall_forensic_disruption_by_policy.csv")
-baseline = read_csv("financial_baseline_audit.csv")
-integrity_report = read_json("waterfall_forensic_report.json")
-
-# Accept the exact forensic filenames as a fallback.
-if audit is None:
-    audit = read_csv("waterfall_forensic_tests.csv")
-if policy_metrics is None:
-    policy_metrics = read_csv("waterfall_forensic_policy_metrics.csv")
-
-has_real_data = summary is not None and monthly is not None
-
-# ---------- Sidebar ----------
-st.sidebar.markdown("## 🪞 MIRROR ∞")
-st.sidebar.caption("DECISION CRASH-TEST LABORATORY")
-st.sidebar.divider()
-
-if has_real_data:
-    st.sidebar.success("Exported simulation data detected")
-else:
-    st.sidebar.caption("Showing interface preview only. No real simulation results are loaded.")
-
-st.sidebar.markdown("### Navigation")
-page = st.sidebar.radio(
-    "Open module",
-    ["Command Center", "World & Scenarios", "Decision Comparison", "Failure Analysis", "Model Integrity"],
-    label_visibility="collapsed",
-)
-
-st.sidebar.divider()
-st.sidebar.markdown("**Evidence status**")
-st.sidebar.caption("Simulation evidence ≠ real-world safety certification.")
-st.sidebar.caption("Execution authorization: NOT GRANTED")
