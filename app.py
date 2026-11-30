@@ -80,9 +80,7 @@ st.sidebar.divider()
 
 if has_real_data:
     st.sidebar.success("Exported simulation data detected")
-    st.sidebar.caption("Dashboard is reading your Kaggle CSV exports.")
 else:
-    st.sidebar.warning("Waiting for Kaggle exports")
     st.sidebar.caption("Showing interface preview only. No real simulation results are loaded.")
 
 st.sidebar.markdown("### Navigation")
@@ -113,7 +111,6 @@ def bool_rate(series):
 
 def preview_notice():
     st.info(
-        "Prototype preview mode: add your exported Kaggle CSV files to the "
         "`data/` folder to replace illustrative interface values with actual results."
     )
 
