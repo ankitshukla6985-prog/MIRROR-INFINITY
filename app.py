@@ -130,15 +130,62 @@ def is_money_column(column_name):
     return any(term in name for term in money_terms)
 
 
+def format_exposure_months(value):
+    """
+    Arrears exposure-months is a time-accumulated money measure:
+    monthly arrears balances summed across time (₹-months), not a
+    single point-in-time debt balance.
+    """
+    if pd.isna(value):
+        return "—"
+    value = float(value)
+    sign = "-" if value < 0 else ""
+    return f"{sign}₹{abs(value) / 1_000_000_000:,.2f}B·months"
+
+
+def format_rate(value):
+    """Display a fractional rate such as 0.0444 as 4.44%."""
+    if pd.isna(value):
+        return "—"
+    value = float(value)
+    if 0 <= value <= 1:
+        value *= 100
+    return f"{value:,.2f}%"
+
+
 def format_financial_df(df):
-    """Format monetary columns for display only; preserve numeric source data."""
+    """
+    Apply display-only formatting:
+    - monetary balances/flows -> ₹ millions
+    - arrears exposure -> ₹ billions·months
+    - rate columns -> percentages
+    - month-count columns -> months
+
+    The underlying DataFrame and source CSV values remain unchanged.
+    """
     if df is None or df.empty:
         return df
 
     formatters = {}
     for col in df.columns:
-        if is_money_column(col) and pd.api.types.is_numeric_dtype(df[col]):
-            formatters[col] = lambda value: money(value)
+        name = str(col).lower()
+
+        if not pd.api.types.is_numeric_dtype(df[col]):
+            continue
+
+        if "arrears_exposure_months" in name:
+            formatters[col] = format_exposure_months
+        elif name.endswith("_rate") or name.endswith("_percentage"):
+            formatters[col] = format_rate
+        elif (
+            "months_with_arrears" in name
+            or name.endswith("_months")
+        ):
+            formatters[col] = lambda value: (
+                "—" if pd.isna(value) else f"{value:,.2f} months"
+            )
+        elif is_money_column(col):
+            formatters[col] = money
 
     return df.style.format(formatters, na_rep="—") if formatters else df
 
